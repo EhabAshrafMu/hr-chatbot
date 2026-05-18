@@ -1,0 +1,23 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+*.egg-info/
+
+# Dev files
+run_dev.sh
+setup.sh
+*.zip
+
+# Docs
+README.md
+
+# OS
+.DS_Store
+Thumbs.db

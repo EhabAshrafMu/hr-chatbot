@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # HR Policy Chatbot — Technical Documentation
 
 A self-hosted, fully offline AI-powered chatbot for HR policy Q&A. Built for deployment on client networks with no external API dependencies. Supports Arabic RTL interface with semantic text matching across 96 predefined HR policy questions.
@@ -155,12 +156,16 @@ Browser renders response
 ```
 
 ---
+=======
+# ⚖️ Legal Chatbot POC — Deployment Guide
+>>>>>>> 2bfe614 (initial commit)
 
 ## Project Structure
 
 ```
 legal-chatbot/
 ├── api/
+<<<<<<< HEAD
 │   ├── main.py              ← FastAPI app — all endpoints and matching logic
 │   ├── qa_data.json         ← 96 HR policy Q&A across 10 categories
 │   └── requirements.txt     ← Python dependencies
@@ -178,10 +183,25 @@ legal-chatbot/
 ├── setup.sh                 ← Bare-metal Linux setup (alternative to Docker)
 ├── run_dev.sh               ← Quick dev server without Docker
 └── README.md                ← This file
+=======
+│   ├── main.py              ← FastAPI service
+│   ├── qa_data.json         ← Arabic Q&A content (edit this to add questions)
+│   └── requirements.txt
+├── frontend/
+│   └── index.html           ← Arabic RTL chatbot UI
+├── docker/
+│   ├── nginx.conf           ← Nginx: serves frontend + proxies /api to FastAPI
+│   └── supervisord.conf     ← Runs nginx + uvicorn inside single container
+├── Dockerfile
+├── docker-compose.yml
+├── run_dev.sh               ← Quick local dev (no Docker)
+└── setup.sh                 ← Bare-metal Linux setup (no Docker)
+>>>>>>> 2bfe614 (initial commit)
 ```
 
 ---
 
+<<<<<<< HEAD
 ## Libraries and Dependencies
 
 ### Python API
@@ -447,11 +467,104 @@ docker compose down
 docker compose restart
 
 # Rebuild after editing qa_data.json or any code file
+=======
+## Container Architecture
+
+```
+Browser / .NET App
+        │  HTTP :80
+        ▼
+┌───────────────────────────────┐
+│        Docker Container       │
+│                               │
+│  Nginx :80                    │
+│   GET  /          → index.html│
+│   ANY  /api/*     → :8000     │
+│                               │
+│  FastAPI :8000 (internal)     │
+│   /health                     │
+│   /categories                 │
+│   /match          (POST)      │
+│   /match/top3     (POST)      │
+│   /question/{id}              │
+└──────────────┬────────────────┘
+               │ HF_HOME
+               ▼
+        Docker Volume
+        model-cache/
+        (~500MB, downloaded once)
+```
+
+---
+
+## Requirements
+
+| Item   | Minimum        |
+|--------|----------------|
+| Docker | 20.x+          |
+| RAM    | 4 GB           |
+| Disk   | 3 GB free      |
+| CPU    | 2 cores        |
+| OS     | Any (Linux recommended for production) |
+
+---
+
+## Deployment (Docker)
+
+### First time
+
+```bash
+# Copy project to VM
+scp -r ./legal-chatbot user@YOUR_VM_IP:~/
+ssh user@YOUR_VM_IP
+cd ~/legal-chatbot
+
+# Build and start
+docker compose up -d --build
+```
+
+On first start, the container downloads the embedding model (~500MB).
+This happens **once** — cached in a named volume, survives restarts and rebuilds.
+
+### Watch startup logs
+
+```bash
+docker compose logs -f
+```
+
+You'll see model download progress, then:
+```
+uvicorn  | INFO: Application startup complete.
+uvicorn  | INFO: Index built: 17 questions indexed.
+```
+
+### Access
+
+| URL | What |
+|-----|------|
+| `http://YOUR_VM_IP/` | Chatbot frontend |
+| `http://YOUR_VM_IP/api/health` | API health check |
+| `http://YOUR_VM_IP/api/docs` | Swagger API docs |
+
+---
+
+## Day-to-Day Operations
+
+```bash
+# Stop
+docker compose down
+
+# Restart
+docker compose restart
+
+# Rebuild after code changes (model cache preserved)
+>>>>>>> 2bfe614 (initial commit)
 docker compose up -d --build
 
 # View live logs
 docker compose logs -f
 
+<<<<<<< HEAD
 # Check container status and port bindings
 docker compose ps
 ```
@@ -648,12 +761,38 @@ Returns the 3 best matching questions regardless of threshold. Used to display s
     }
   ]
 }
+=======
+# Health check
+curl http://localhost/api/health
+```
+
+---
+
+## Updating Q&A Content
+
+Edit `api/qa_data.json`, then:
+
+```bash
+docker compose up -d --build
+```
+
+Model volume is preserved — no re-download.
+
+---
+
+## Firewall
+
+```bash
+sudo ufw allow 80/tcp
+sudo ufw enable
+>>>>>>> 2bfe614 (initial commit)
 ```
 
 ---
 
 ## .NET Integration
 
+<<<<<<< HEAD
 ### Configuration
 
 ```json
@@ -730,10 +869,32 @@ public async Task<IActionResult> SendMessage([FromBody] string userInput)
     var suggestions = await _chatbot.GetSuggestionsAsync(userInput);
     return Ok(new { suggestions = suggestions.Suggestions });
 }
+=======
+```csharp
+var client = new HttpClient();
+client.BaseAddress = new Uri("http://YOUR_VM_IP");
+
+// Match free-text input
+var response = await client.PostAsJsonAsync("/api/match", new {
+    user_input = userText,
+    threshold  = 0.45
+});
+var result = await response.Content.ReadFromJsonAsync<MatchResponse>();
+
+if (result.Matched) {
+    ShowAnswer(result.Question, result.Answer);
+} else {
+    // Call /api/match/top3 and show suggestion chips
+}
+
+// Load category tree on chatbot open
+var cats = await client.GetFromJsonAsync<CategoriesResponse>("/api/categories");
+>>>>>>> 2bfe614 (initial commit)
 ```
 
 ---
 
+<<<<<<< HEAD
 ## Adding or Editing Questions
 
 All questions live in `api/qa_data.json`. The structure:
@@ -767,11 +928,46 @@ docker compose up -d --build
 The model volume is preserved — no re-download needed. Build takes approximately 2 minutes.
 
 > **Keywords** act as a fallback when the embedding model is unavailable. Including relevant keywords improves matching accuracy for short or ambiguous user inputs.
+=======
+## API Reference
+
+### POST /api/match
+
+**Request:**
+```json
+{ "user_input": "متى موعد الجلسة القادمة؟", "threshold": 0.45 }
+```
+
+**Matched response:**
+```json
+{
+  "matched": true,
+  "question_id": "cc_002",
+  "question": "متى موعد الجلسة القادمة؟",
+  "answer": "يمكن الاطلاع على موعد الجلسة...",
+  "category_id": "court_cases",
+  "category_label": "قضايا المحاكم",
+  "confidence": 0.9341
+}
+```
+
+**No match response:**
+```json
+{
+  "matched": false,
+  "confidence": 0.31,
+  "fallback_message": "لم أجد سؤالاً مطابقاً. هل تقصد أحد الأسئلة التالية؟"
+}
+```
+
+When `matched: false`, call `/api/match/top3` with the same input to get suggestions.
+>>>>>>> 2bfe614 (initial commit)
 
 ---
 
 ## Confidence Threshold Tuning
 
+<<<<<<< HEAD
 The default matching threshold is `0.42`. Adjust based on real-world testing with your users:
 
 | Threshold | Behavior |
@@ -815,3 +1011,20 @@ The existing `/api/match`, `/api/categories`, and `/api/question` endpoints rema
 ## License
 
 This project is proprietary. All rights reserved.
+=======
+| Threshold | Behavior |
+|-----------|----------|
+| 0.35 | More matches, some may be incorrect |
+| 0.45 | Balanced — recommended default |
+| 0.60 | Fewer matches, higher precision |
+
+---
+
+## Phase 2 Upgrade Path (GPU + RAG)
+
+When the client approves GPU hardware:
+1. Add Ollama + ChromaDB services to `docker-compose.yml`
+2. Swap embedding model for `nomic-embed-text` via Ollama
+3. Add `/api/chat` endpoint with RAG pipeline
+4. **Zero changes to .NET app** — same API contract
+>>>>>>> 2bfe614 (initial commit)
