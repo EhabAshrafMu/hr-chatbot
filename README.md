@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # HR Policy Chatbot — Technical Documentation
 
 A self-hosted, fully offline AI-powered chatbot for HR policy Q&A. Built for deployment on client networks with no external API dependencies. Supports Arabic RTL interface with semantic text matching across 96 predefined HR policy questions.
@@ -158,7 +157,6 @@ Browser renders response
 ---
 =======
 # ⚖️ Legal Chatbot POC — Deployment Guide
->>>>>>> 2bfe614 (initial commit)
 
 ## Project Structure
 
@@ -201,7 +199,6 @@ legal-chatbot/
 
 ---
 
-<<<<<<< HEAD
 ## Libraries and Dependencies
 
 ### Python API
